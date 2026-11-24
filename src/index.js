@@ -6,12 +6,14 @@ import {
   getDealDetails,
   getAssociatedContact,
   getRelevantNote,
+  getOwnerName,
   sleep,
 } from './hubspot.js';
 import { buildHtml, buildText } from './template.js';
 import { sendDigest } from './email.js';
 
 const PROPOSAL_PROPERTY = process.env.HUBSPOT_PROPOSAL_PROPERTY || 'proposal_submission_date';
+const SALESPERSON_PROPERTY = process.env.HUBSPOT_SALESPERSON_PROPERTY;
 const PORTAL_ID = process.env.HUBSPOT_PORTAL_ID;
 
 function dateLabel(d) {
@@ -43,6 +45,7 @@ async function main() {
       getAssociatedContact(dealId),
       getRelevantNote(dealId),
     ]);
+    const dealOwner = await getOwnerName(dealProps.hubspot_owner_id);
 
     console.log(`  Deal: ${dealProps.dealname} (${dealId})`);
     if (notes.latestNote) {
@@ -65,6 +68,8 @@ async function main() {
       },
       deal: {
         dealname: dealProps.dealname,
+        dealOwner,
+        salesperson: SALESPERSON_PROPERTY ? (dealProps[SALESPERSON_PROPERTY] ?? null) : null,
         contactName,
         companyName: dealProps.account_company_name,
         description: dealProps.description,

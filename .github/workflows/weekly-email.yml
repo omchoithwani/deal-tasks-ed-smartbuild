@@ -50,6 +50,7 @@ jobs:
           FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
           RECIPIENT_EMAILS: ${{ secrets.RECIPIENT_EMAILS }}
           HUBSPOT_PROPOSAL_PROPERTY: proposal_submission_date
+          HUBSPOT_SALESPERSON_PROPERTY: ${{ secrets.HUBSPOT_SALESPERSON_PROPERTY }}
           HUBSPOT_OWNER_ID: ${{ secrets.HUBSPOT_OWNER_ID }}
           HUBSPOT_PORTAL_ID: ${{ secrets.HUBSPOT_PORTAL_ID }}
           DATE_FROM: ${{ github.event.inputs.date_from }}

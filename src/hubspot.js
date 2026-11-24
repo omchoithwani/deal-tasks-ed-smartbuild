@@ -3,6 +3,7 @@ import { Client } from '@hubspot/api-client';
 const hubspot = new Client({ accessToken: process.env.HUBSPOT_ACCESS_TOKEN });
 
 const PROPOSAL_PROPERTY = process.env.HUBSPOT_PROPOSAL_PROPERTY || 'proposal_submission_date';
+const SALESPERSON_PROPERTY = process.env.HUBSPOT_SALESPERSON_PROPERTY;
 const OWNER_IDS = (process.env.HUBSPOT_OWNER_ID || '1517615118').split(',').map((id) => id.trim());
 
 export const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -131,17 +132,34 @@ export async function getAssociatedDealId(taskId) {
 }
 
 /**
+ * Resolve a HubSpot owner ID to a display name, or null on failure.
+ */
+export async function getOwnerName(ownerId) {
+  if (!ownerId) return null;
+  try {
+    const owner = await withRetry(() => hubspot.crm.owners.ownersApi.getById(Number(ownerId)));
+    return [owner.firstName, owner.lastName].filter(Boolean).join(' ') || owner.email || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Fetch deal properties for a given deal ID.
  */
 export async function getDealDetails(dealId) {
+  const props = [
+    'dealname',
+    'description',
+    'amount',
+    'account_company_name',
+    'hubspot_owner_id',
+    PROPOSAL_PROPERTY,
+  ];
+  if (SALESPERSON_PROPERTY) props.push(SALESPERSON_PROPERTY);
+
   const response = await withRetry(() =>
-    hubspot.crm.deals.basicApi.getById(dealId, [
-      'dealname',
-      'description',
-      'amount',
-      'account_company_name',
-      PROPOSAL_PROPERTY,
-    ]),
+    hubspot.crm.deals.basicApi.getById(dealId, props),
   );
   return response.properties;
 }

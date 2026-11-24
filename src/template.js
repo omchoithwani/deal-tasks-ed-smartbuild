@@ -41,6 +41,8 @@ export function buildText(taskRecords, weekLabel) {
     lines.push(`Task ${i + 1}`);
     lines.push('─'.repeat(40));
     lines.push(`Deal Name:          ${deal.dealname ?? 'N/A'}`);
+    lines.push(`Deal Owner:         ${deal.dealOwner ?? 'N/A'}`);
+    if (deal.salesperson !== null) lines.push(`Salesperson:        ${deal.salesperson ?? 'N/A'}`);
     lines.push(`Contact:            ${deal.contactName ?? 'N/A'}`);
     lines.push(`Company:            ${deal.companyName ?? 'N/A'}`);
     lines.push(`Deal Description:   ${deal.description ?? 'N/A'}`);
@@ -77,6 +79,14 @@ export function buildHtml(taskRecords, weekLabel) {
             <td style="padding:6px 12px 6px 0;font-weight:600;white-space:nowrap;vertical-align:top;">Deal Name</td>
             <td style="padding:6px 0;">${deal.dealname ?? 'N/A'}</td>
           </tr>
+          <tr style="background:#fafafa;">
+            <td style="padding:6px 12px 6px 0;font-weight:600;white-space:nowrap;vertical-align:top;">Deal Owner</td>
+            <td style="padding:6px 0;">${deal.dealOwner ?? 'N/A'}</td>
+          </tr>
+          ${deal.salesperson !== null ? `<tr>
+            <td style="padding:6px 12px 6px 0;font-weight:600;white-space:nowrap;vertical-align:top;">Salesperson</td>
+            <td style="padding:6px 0;">${deal.salesperson ?? 'N/A'}</td>
+          </tr>` : ''}
           <tr style="background:#fafafa;">
             <td style="padding:6px 12px 6px 0;font-weight:600;white-space:nowrap;vertical-align:top;">Contact</td>
             <td style="padding:6px 0;">${deal.contactName ?? 'N/A'}</td>

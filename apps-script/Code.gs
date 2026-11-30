@@ -415,16 +415,16 @@ function writeWeekTab_(win, records, nUpcoming, nOverdue, now) {
   ss.setSpreadsheetTimeZone(CONFIG.TIME_ZONE);
   var name = 'Week of ' + win.label;
 
-  // Insert the new tab first (avoids "can't remove all sheets" if this is the only tab).
-  // Use a temp name, delete the old tab, then rename.
-  var sheet = ss.insertSheet(name + '_new', 0);
-  var existing = ss.getSheetByName(name);
-  if (existing) ss.deleteSheet(existing);
-  sheet.setName(name);
-
-  // Remove the blank starter tab once there's real data.
-  var starter = ss.getSheetByName('Sheet1');
-  if (starter && starter.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(starter);
+  // Reuse existing tab for this week if present, otherwise create a new one.
+  var sheet = ss.getSheetByName(name);
+  if (sheet) {
+    sheet.clearContents();
+    sheet.clearFormats();
+    ss.setActiveSheet(sheet);
+    ss.moveActiveSheet(0);
+  } else {
+    sheet = ss.insertSheet(name, 0);
+  }
 
   var owners = CONFIG.OWNER_IDS.map(ownerName_).filter(Boolean).join(', ') || CONFIG.OWNER_IDS.join(', ');
   sheet.getRange(1, 1).setValue('Weekly Tasks — ' + owners + ' — Week of ' + win.label)

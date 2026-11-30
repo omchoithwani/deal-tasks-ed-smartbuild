@@ -479,6 +479,8 @@ function writeWeekTab_(win, records, nUpcoming, nOverdue, now) {
       if (r.status === 'Overdue') sheet.getRange(HEADER_ROW + 1 + i, 1, 1, nCols).setBackground('#fdecea');
     });
     sheet.getRange(HEADER_ROW + 1, 1, n, 1).setFontWeight('bold');
+    var existingFilter = sheet.getFilter();
+    if (existingFilter) existingFilter.remove();
     sheet.getRange(HEADER_ROW, 1, n + 1, nCols).createFilter();
   }
 

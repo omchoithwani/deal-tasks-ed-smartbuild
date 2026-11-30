@@ -415,10 +415,12 @@ function writeWeekTab_(win, records, nUpcoming, nOverdue, now) {
   ss.setSpreadsheetTimeZone(CONFIG.TIME_ZONE);
   var name = 'Week of ' + win.label;
 
-  // Re-running in the same week replaces that tab.
+  // Insert the new tab first (avoids "can't remove all sheets" if this is the only tab).
+  // Use a temp name, delete the old tab, then rename.
+  var sheet = ss.insertSheet(name + '_new', 0);
   var existing = ss.getSheetByName(name);
   if (existing) ss.deleteSheet(existing);
-  var sheet = ss.insertSheet(name, 0);
+  sheet.setName(name);
 
   // Remove the blank starter tab once there's real data.
   var starter = ss.getSheetByName('Sheet1');

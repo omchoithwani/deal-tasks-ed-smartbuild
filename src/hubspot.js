@@ -56,8 +56,13 @@ export function getWeekRange() {
   const dow = new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay(); // 0=Sun … 6=Sat
 
   // On Monday (dow=1) the digest window opened today — the Friday email covers Mon–Sun
-  // of the week that started today. Any other day, find the coming Friday then +3 days.
-  const daysToMonday = dow === 1 ? 0 : (5 - dow + 7) % 7 + 3;
+  // of the week that started today. On Saturday or Sunday (a delayed Friday run), cover
+  // the week starting the next Monday. Any other day, find the coming Friday then +3 days.
+  const daysToMonday = dow === 1
+    ? 0
+    : (dow === 6 || dow === 0)
+      ? (8 - dow) % 7
+      : (5 - dow + 7) % 7 + 3;
 
   const mondayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' })
     .format(new Date(Date.UTC(y, m - 1, d + daysToMonday, 12)));

@@ -17,7 +17,9 @@ const SALESPERSON_PROPERTY = process.env.HUBSPOT_SALESPERSON_PROPERTY;
 const PORTAL_ID = process.env.HUBSPOT_PORTAL_ID;
 
 function dateLabel(d) {
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+  // start/end are UTC midnight/end-of-day for the intended calendar date, so format in UTC.
+  // Formatting in America/New_York shifted the label back a day (Monday showed as Sunday).
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
 async function main() {

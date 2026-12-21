@@ -13,6 +13,10 @@ on:
         description: 'End date (YYYY-MM-DD). Leave blank for current week.'
         required: false
         default: ''
+      send_to:
+        description: 'Send only to these addresses (comma separated) instead of the usual list. Leave blank for the usual list.'
+        required: false
+        default: ''
       dry_run:
         description: 'Preview only: build the digest as a downloadable file and send no email.'
         required: false
@@ -53,7 +57,7 @@ jobs:
           HUBSPOT_ACCESS_TOKEN: ${{ secrets.HUBSPOT_ACCESS_TOKEN }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
-          RECIPIENT_EMAILS: ${{ secrets.RECIPIENT_EMAILS }}
+          RECIPIENT_EMAILS: ${{ github.event.inputs.send_to || secrets.RECIPIENT_EMAILS }}
           HUBSPOT_PROPOSAL_PROPERTY: proposal_submission_date
           HUBSPOT_SALESPERSON_PROPERTY: ${{ secrets.HUBSPOT_SALESPERSON_PROPERTY }}
           HUBSPOT_OWNER_ID: ${{ secrets.HUBSPOT_OWNER_ID }}

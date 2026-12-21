@@ -24,11 +24,19 @@ function dateLabel(d) {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
+// "Dec 21 to Dec 27, 2026", or "Dec 28, 2026 to Jan 3, 2027" across a new year.
+function rangeLabel(start, end) {
+  const sameYear = start.getUTCFullYear() === end.getUTCFullYear();
+  const from = sameYear
+    ? start.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+    : dateLabel(start);
+  return `${from} to ${dateLabel(end)}`;
+}
+
 async function main() {
   const { start, end } = getWeekRange();
-  const isCustomRange = !!(process.env.DATE_FROM && process.env.DATE_TO);
-  const label = isCustomRange ? `${dateLabel(start)} – ${dateLabel(end)}` : dateLabel(start);
-  console.log(`Fetching tasks due week of ${label}...`);
+    const label = rangeLabel(start, end);
+  console.log(`Fetching tasks due ${label}...`);
 
   const tasks = await getTasksDueThisWeek();
   console.log(`Found ${tasks.length} task(s).`);
@@ -99,7 +107,7 @@ async function main() {
     return;
   }
 
-  const subject = `Weekly Task Digest \u2013 Week of ${label}`;
+  const subject = `Deal Tasks for the Week: ${label}`;
   const html = buildHtml(taskRecords, label);
   const text = buildText(taskRecords, label);
 

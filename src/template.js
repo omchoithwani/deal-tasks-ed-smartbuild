@@ -38,7 +38,7 @@ function escapeHtml(str) {
  * Build the plain-text version of the email.
  */
 export function buildText(taskRecords, weekLabel) {
-  const lines = [`Weekly Task Digest — Week of ${weekLabel}`, ''];
+  const lines = [`Deal Tasks for the Week: ${weekLabel}`, ''];
 
   taskRecords.forEach((record, i) => {
     const { task, deal, notes } = record;
@@ -161,7 +161,7 @@ export function buildHtml(taskRecords, weekLabel) {
 <body style="margin:0;padding:24px;background:#f5f5f5;">
   <div style="max-width:680px;margin:0 auto;background:#fff;border-radius:8px;padding:24px;">
     <h1 style="font-family:sans-serif;font-size:20px;color:#111;margin-top:0;">
-      Weekly Task Digest &mdash; Week of ${weekLabel}
+      Deal Tasks for the Week: ${weekLabel}
     </h1>
     ${rows || '<p style="font-family:sans-serif;color:#666;">No pending tasks due this week.</p>'}
   </div>

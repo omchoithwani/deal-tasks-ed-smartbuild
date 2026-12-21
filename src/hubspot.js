@@ -170,7 +170,7 @@ export async function getDealDetails(dealId) {
 }
 
 /**
- * Returns the name of the first contact associated with a deal, or null.
+ * Returns { id, name } of the first contact associated with a deal, or null.
  */
 export async function getAssociatedContact(dealId) {
   try {
@@ -185,7 +185,7 @@ export async function getAssociatedContact(dealId) {
     );
     const firstName = contact.properties.firstname ?? '';
     const lastName = contact.properties.lastname ?? '';
-    return [firstName, lastName].filter(Boolean).join(' ') || null;
+    return { id: contactId, name: [firstName, lastName].filter(Boolean).join(' ') || null };
   } catch {
     return null;
   }
@@ -257,6 +257,7 @@ export async function getRelevantNote(dealId) {
   );
 
   const noteToObj = (n) => ({
+    id: n.id,
     body: n.properties.hs_note_body ?? null,
     date: n.properties.hs_createdate ?? null,
     addedBy: ownerMap[n.properties.hubspot_owner_id] ?? null,
@@ -266,4 +267,60 @@ export async function getRelevantNote(dealId) {
     latestNote: noteToObj(latest),
     edNote: edMatch ? noteToObj(edMatch) : null,
   };
+}
+
+async function getAllAssociatedIds(fromType, fromId, toType) {
+  const ids = [];
+  let after;
+  do {
+    const page = await withRetry(() =>
+      hubspot.crm.associations.v4.basicApi.getPage(fromType, fromId, toType, after, 500),
+    );
+    ids.push(...(page.results ?? []).map((r) => r.toObjectId));
+    after = page.paging?.next?.after;
+  } while (after);
+  return ids;
+}
+
+async function batchRead(objectType, ids, properties) {
+  const out = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    const res = await withRetry(() =>
+      hubspot.crm.objects.batchApi.read(objectType, {
+        inputs: chunk.map((id) => ({ id: String(id) })),
+        properties,
+      }),
+    );
+    out.push(...(res.results ?? []));
+  }
+  return out;
+}
+
+/**
+ * Raw activity for a contact, used to build the History block:
+ * emails, calls, meetings, notes and the contact's Lead Type.
+ * Returns null if the contact can't be read.
+ */
+export async function getContactActivity(contactId) {
+  if (!contactId) return null;
+  try {
+    const contact = await withRetry(() =>
+      hubspot.crm.contacts.basicApi.getById(contactId, ['lead_type']),
+    );
+    const [emailIds, callIds, meetingIds, noteIds] = [
+      await getAllAssociatedIds('contacts', contactId, 'emails'),
+      await getAllAssociatedIds('contacts', contactId, 'calls'),
+      await getAllAssociatedIds('contacts', contactId, 'meetings'),
+      await getAllAssociatedIds('contacts', contactId, 'notes'),
+    ];
+    const emails = await batchRead('emails', emailIds, ['hs_email_direction', 'hs_timestamp']);
+    const calls = await batchRead('calls', callIds, ['hs_timestamp', 'hs_call_status']);
+    const meetings = await batchRead('meetings', meetingIds, ['hs_meeting_start_time', 'hs_timestamp', 'hs_meeting_outcome']);
+    const notes = await batchRead('notes', noteIds, ['hs_note_body', 'hs_createdate', 'hs_timestamp']);
+    return { emails, calls, meetings, notes, source: contact.properties.lead_type ?? null };
+  } catch (err) {
+    console.warn(`  Could not read activity for contact ${contactId}: ${err.message ?? err}`);
+    return null;
+  }
 }

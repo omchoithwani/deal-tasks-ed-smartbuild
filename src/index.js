@@ -7,8 +7,10 @@ import {
   getAssociatedContact,
   getRelevantNote,
   getOwnerName,
+  getContactActivity,
   sleep,
 } from './hubspot.js';
+import { buildHistory } from './history.js';
 import { buildHtml, buildText } from './template.js';
 import { sendDigest } from './email.js';
 
@@ -42,12 +44,17 @@ async function main() {
       continue;
     }
 
-    const [dealProps, contactName, notes] = await Promise.all([
+    const [dealProps, contact, notes] = await Promise.all([
       getDealDetails(dealId),
       getAssociatedContact(dealId),
       getRelevantNote(dealId),
     ]);
     const dealOwner = await getOwnerName(dealProps.hubspot_owner_id);
+    const activity = await getContactActivity(contact?.id);
+    const history = activity
+      ? buildHistory({ ...activity, latestEdNoteId: notes.edNote?.id ?? null, includeEmails: true })
+      : null;
+    console.log(`    History: ${history ? JSON.stringify(history) : 'none (no contact)'}`);
 
     console.log(`  Deal: ${dealProps.dealname} (${dealId})`);
     if (notes.latestNote) {
@@ -72,18 +79,19 @@ async function main() {
         dealname: dealProps.dealname,
         dealOwner,
         salesperson: SALESPERSON_PROPERTY ? (dealProps[SALESPERSON_PROPERTY] ?? null) : null,
-        contactName,
+        contactName: contact?.name ?? null,
         companyName: dealProps.account_company_name,
         description: dealProps.description,
         amount: dealProps.amount,
         proposalSubmitted: dealProps[PROPOSAL_PROPERTY],
       },
       notes,
+      history,
     });
 
-    // Proactive rate-limit buffer: ~6 API calls per task, 300ms gap keeps us
+    // Proactive rate-limit buffer: ~14 API calls per task, 300ms gap keeps us
     // well under HubSpot's 100 requests/10s limit.
-    await sleep(300);
+    await sleep(500);
   }
 
   if (taskRecords.length === 0) {
@@ -94,6 +102,14 @@ async function main() {
   const subject = `Weekly Task Digest \u2013 Week of ${label}`;
   const html = buildHtml(taskRecords, label);
   const text = buildText(taskRecords, label);
+
+  if (process.env.DRY_RUN === 'true') {
+    const { writeFileSync } = await import('node:fs');
+    writeFileSync('digest-preview.html', html);
+    writeFileSync('digest-preview.txt', text);
+    console.log('DRY_RUN: wrote digest-preview.html and digest-preview.txt, no email sent.');
+    return;
+  }
 
   await sendDigest(subject, html, text);
   console.log('Done.');

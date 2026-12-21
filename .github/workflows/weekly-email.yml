@@ -13,6 +13,11 @@ on:
         description: 'End date (YYYY-MM-DD). Leave blank for current week.'
         required: false
         default: ''
+      dry_run:
+        description: 'Preview only: build the digest as a downloadable file and send no email.'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   send-digest:
@@ -55,3 +60,11 @@ jobs:
           HUBSPOT_PORTAL_ID: ${{ secrets.HUBSPOT_PORTAL_ID }}
           DATE_FROM: ${{ github.event.inputs.date_from }}
           DATE_TO: ${{ github.event.inputs.date_to }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+
+      - name: Upload preview
+        if: ${{ github.event.inputs.dry_run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: digest-preview
+          path: digest-preview.*

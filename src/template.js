@@ -1,3 +1,5 @@
+import { historyLines } from './history.js';
+
 /**
  * Format a dollar amount, or return "N/A".
  */
@@ -22,6 +24,14 @@ function formatDate(raw) {
  */
 function stripHtml(str) {
   return (str ?? '').replace(/<[^>]*>/g, '').trim();
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 /**
@@ -52,6 +62,11 @@ export function buildText(taskRecords, weekLabel) {
     lines.push(`Due Date:           ${formatDate(task.dueDate)}`);
     lines.push(`Latest Note (${latestDate ?? 'N/A'}${latestBy ? `, ${latestBy}` : ''}): ${latestBody || 'No notes found'}`);
     lines.push(`Ed's Note (${edDate ?? 'N/A'}${edBy ? `, ${edBy}` : ''}):    ${edBody || 'None found'}`);
+    const hist = historyLines(record.history);
+    if (hist.length) {
+      lines.push('History:');
+      hist.forEach(([label, value]) => lines.push(`  ${label}: ${value}`));
+    }
     lines.push('');
   });
 
@@ -64,7 +79,7 @@ export function buildText(taskRecords, weekLabel) {
 export function buildHtml(taskRecords, weekLabel) {
   const rows = taskRecords
     .map(
-      ({ task, deal, notes }, i) => {
+      ({ task, deal, notes, history }, i) => {
         const latestBody = notes?.latestNote ? stripHtml(notes.latestNote.body) : null;
         const latestDate = notes?.latestNote ? formatDate(notes.latestNote.date) : null;
         const latestBy = notes?.latestNote?.addedBy ?? null;
@@ -129,6 +144,12 @@ export function buildHtml(taskRecords, weekLabel) {
               <span style="font-style:italic;">${edBody || 'None found'}</span>
             </td>
           </tr>
+          ${historyLines(history).length ? `<tr style="background:#f3f7fb;">
+            <td style="padding:6px 12px 6px 0;font-weight:600;white-space:nowrap;vertical-align:top;color:#555;">History</td>
+            <td style="padding:6px 0;color:#444;">
+              ${historyLines(history).map(([label, value]) => `<div style="margin-bottom:4px;"><strong>${label}:</strong> ${escapeHtml(value)}</div>`).join('')}
+            </td>
+          </tr>` : ''}
         </table>
       </div>`;
       },

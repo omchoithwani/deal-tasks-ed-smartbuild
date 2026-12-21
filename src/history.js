@@ -3,7 +3,10 @@
 // without HubSpot.
 
 const ED_NOTE = /ed'?s\s*(call\s*)?notes?/i;
-const MIN_STORY_LENGTH = 60; // shorter Ed's notes are reminders ("2 MONTHS CHECK IN"), not intro stories
+// Words that mark a note as an intro story rather than a to-do ("PREP EMAIL", "2 MONTHS CHECK IN").
+const STORY = /\b(met|nice (guy|guys|woman|lady|person|people)|knows|referr(al|ed)|intro(duced|duction)?|gave us a lead|conference|lunch|coffee|babson)\b/i;
+// Lead Type values that aren't a source (cleanup tags from imports).
+const NOT_A_SOURCE = /invalid|update|delete/i;
 const MAX_STORY_LENGTH = 220;
 
 function stripHtml(str) {
@@ -44,6 +47,9 @@ export function storyExcerpt(body) {
   let text = stripHtml(body)
     .replace(/^.*?ed'?s\s*(call\s*)?notes?\s*(\(?\s*(on\s*)?[\d/.-]+\s*\)?)?\s*[:\-–]?\s*/i, '')
     .trim();
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  const first = sentences.findIndex((x) => STORY.test(x));
+  if (first > 0) text = sentences.slice(first).join(' ');
   text = text.charAt(0).toUpperCase() + text.slice(1);
   if (text.length <= MAX_STORY_LENGTH) return text;
   const cut = text.slice(0, MAX_STORY_LENGTH);
@@ -106,7 +112,7 @@ export function buildHistory({
   const story = notes
     .filter((n) => ED_NOTE.test(n.properties.hs_note_body ?? ''))
     .sort((a, b) => created(a) - created(b))
-    .find((n) => storyExcerpt(n.properties.hs_note_body).length >= MIN_STORY_LENGTH);
+    .find((n) => STORY.test(stripHtml(n.properties.hs_note_body)));
   const howWeMet = story && String(story.id) !== String(latestEdNoteId)
     ? `${storyExcerpt(story.properties.hs_note_body)} (Ed's note, ${fmt(created(story))})`
     : null;
@@ -114,7 +120,7 @@ export function buildHistory({
   return {
     followUps,
     metOrSpoke,
-    source: source ? String(source).trim() || null : null,
+    source: source && !NOT_A_SOURCE.test(source) ? String(source).trim() || null : null,
     howWeMet,
   };
 }

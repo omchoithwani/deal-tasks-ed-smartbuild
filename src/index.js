@@ -116,6 +116,7 @@ async function main() {
     writeFileSync('digest-preview.html', html);
     writeFileSync('digest-preview.txt', text);
     console.log('DRY_RUN: wrote digest-preview.html and digest-preview.txt, no email sent.');
+    console.log(`DRY_RUN: would send to ${process.env.RECIPIENT_EMAILS} | cc: ${process.env.CC_EMAILS || '(none)'} | subject: ${subject}`);
     return;
   }
 

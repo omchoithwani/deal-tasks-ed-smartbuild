@@ -13,10 +13,12 @@ export async function sendDigest(subject, html, text) {
 
   const resend = new Resend(process.env.RESEND_API_KEY);
   const to = process.env.RECIPIENT_EMAILS.split(',').map((e) => e.trim()).filter(Boolean);
+  const cc = (process.env.CC_EMAILS || '').split(',').map((e) => e.trim()).filter(Boolean);
 
   const { error } = await resend.emails.send({
     from: process.env.FROM_EMAIL,
     to,
+    ...(cc.length ? { cc } : {}),
     subject,
     html,
     text,
@@ -26,5 +28,5 @@ export async function sendDigest(subject, html, text) {
     throw new Error(`Resend error: ${JSON.stringify(error)}`);
   }
 
-  console.log(`Email sent to: ${to.join(', ')}`);
+  console.log(`Email sent to: ${to.join(', ')}${cc.length ? ` | cc: ${cc.join(', ')}` : ''}`);
 }

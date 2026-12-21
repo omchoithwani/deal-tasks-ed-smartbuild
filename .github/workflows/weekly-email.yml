@@ -14,7 +14,7 @@ on:
         required: false
         default: ''
       send_to:
-        description: 'Send only to these addresses (comma separated) instead of the usual list. Leave blank for the usual list.'
+        description: 'Send only to these addresses (comma separated), with no cc. Leave blank to send to Ed with the team on cc.'
         required: false
         default: ''
       dry_run:
@@ -57,7 +57,9 @@ jobs:
           HUBSPOT_ACCESS_TOKEN: ${{ secrets.HUBSPOT_ACCESS_TOKEN }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           FROM_EMAIL: ${{ secrets.FROM_EMAIL }}
-          RECIPIENT_EMAILS: ${{ github.event.inputs.send_to || secrets.RECIPIENT_EMAILS }}
+          # Ed gets the digest, the team on cc (Om, Dec 21 2026). A send_to test goes to send_to only.
+          RECIPIENT_EMAILS: ${{ github.event.inputs.send_to || 'edward@smartbuildne.com' }}
+          CC_EMAILS: ${{ !github.event.inputs.send_to && 'mantonio@smartbuildne.com,jobelle@smartbuildne.com,mageshwari@smartbuildne.com,dianne@smartbuildne.com,prathema@smartbuildne.com,omchoithwani@gmail.com' || '' }}
           HUBSPOT_PROPOSAL_PROPERTY: proposal_submission_date
           HUBSPOT_SALESPERSON_PROPERTY: ${{ secrets.HUBSPOT_SALESPERSON_PROPERTY }}
           HUBSPOT_OWNER_ID: ${{ secrets.HUBSPOT_OWNER_ID }}
